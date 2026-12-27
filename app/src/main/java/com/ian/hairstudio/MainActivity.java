@@ -270,6 +270,8 @@ public class MainActivity extends Activity {
 
         /* ---- 拍攝：水平感測、語音提示、螢幕保持開著 ---- */
         @JavascriptInterface public void tilt(final boolean on) { ui(new Runnable() { public void run() { tiltOn = on; sensor(on); } }); }
+        /* 主鏡頭與前鏡頭的焦距 ÷ 感光元件長邊，近拍的透視校正用。不需要相機權限 */
+        @JavascriptInterface public String camInfo() { org.json.JSONObject o = new org.json.JSONObject(); try { android.hardware.camera2.CameraManager m = (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE); for (String id : m.getCameraIdList()) { android.hardware.camera2.CameraCharacteristics c = m.getCameraCharacteristics(id); Integer f = c.get(android.hardware.camera2.CameraCharacteristics.LENS_FACING); float[] a = c.get(android.hardware.camera2.CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS); android.util.SizeF s = c.get(android.hardware.camera2.CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE); if (f == null || a == null || a.length == 0 || s == null) continue; String k = f == 0 ? "front" : f == 1 ? "back" : null; double v = a[0] / Math.max(s.getWidth(), s.getHeight()); if (k != null && !o.has(k) && v > .4 && v < 1.4) o.put(k, v); } } catch (Exception e) { } return o.toString(); }
         @JavascriptInterface public void keepOn(final int on) { ui(new Runnable() { public void run() { if (on == 1) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } }); }
         @JavascriptInterface public void hush() { ui(new Runnable() { public void run() { if (tts != null) tts.stop(); } }); }
         @JavascriptInterface public void say(final String text, final float pitch, final float rate, final float vol) {

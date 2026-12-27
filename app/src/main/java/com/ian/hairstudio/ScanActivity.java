@@ -70,7 +70,7 @@ import javax.microedition.khronos.opengles.GL10;
  * 影格只寫進 App 的快取資料夾，網頁端算完頭模就刪除。
  */
 public class ScanActivity extends Activity implements GLSurfaceView.Renderer {
-    static final class Shot { float az, el, d, roll, fh; int ring, w, h; double sharp; String file; }
+    static final class Shot { float az, el, d, roll, fh, cx, cy; int ring, w, h; double sharp; String file; }
 
     static final int MAX = 80;
     GLSurfaceView gl;
@@ -186,7 +186,7 @@ public class ScanActivity extends Activity implements GLSurfaceView.Renderer {
         closing = true; hud.msg = "整理照片中"; hud.ok = true; hud.postInvalidate();
         work.execute(new Runnable() { public void run() {
             final JSONArray a = new JSONArray();
-            try { synchronized (shots) { for (Shot s : shots) a.put(new JSONObject().put("n", s.file).put("az", s.az).put("el", s.el).put("d", s.d).put("roll", s.roll).put("fh", s.fh).put("ring", s.ring).put("w", s.w).put("h", s.h).put("sharp", Math.round(s.sharp))); } } catch (Exception e) { }
+            try { synchronized (shots) { for (Shot s : shots) a.put(new JSONObject().put("n", s.file).put("az", s.az).put("el", s.el).put("d", s.d).put("roll", s.roll).put("fh", s.fh).put("cx", s.cx).put("cy", s.cy).put("ring", s.ring).put("w", s.w).put("h", s.h).put("sharp", Math.round(s.sharp))); } } catch (Exception e) { }
             runOnUiThread(new Runnable() { public void run() { setResult(RESULT_OK, new Intent().putExtra("list", a.toString())); finish(); } });
         } });
     }
@@ -272,7 +272,8 @@ public class ScanActivity extends Activity implements GLSurfaceView.Renderer {
         if (ms < quiet || ms - lastCap < 240 || busy.get() > 1 || shots.size() >= MAX) return;
         float step = ring == 1 ? 7.5f : 15f;
         synchronized (shots) { for (Shot s : shots) if (s.ring == ring && Math.abs(norm(s.az - az)) < step) return; }
-        grab(f, cam, az, el, dist, roll);
+        /* 頭部中心在相機座標的位置，用來裁切 */ float cx = -(dx * x[0] + dy * x[1] + dz * x[2]), cyy = -(dx * y[0] + dy * y[1] + dz * y[2]), cz = dx * z[0] + dy * z[1] + dz * z[2];
+        grab(f, cam, az, el, dist, roll, cx / cz, cyy / cz);
     }
 
     float depth(Frame f) {
@@ -288,12 +289,12 @@ public class ScanActivity extends Activity implements GLSurfaceView.Renderer {
         } catch (Throwable t) { return -1; } finally { if (im != null) im.close(); }
     }
 
-    void grab(Frame f, Camera cam, float az, float el, float dist, float roll) {
+    void grab(Frame f, Camera cam, float az, float el, float dist, float roll, final float px, final float py) {
         final Image im;
         try { im = f.acquireCameraImage(); } catch (Throwable t) { return; }
         final int w = im.getWidth(), h = im.getHeight(); final byte[] nv;
         try { nv = nv21(im); } finally { im.close(); }
-        final Shot s = new Shot(); s.az = az; s.el = el; s.d = dist; s.roll = roll; s.ring = ring; s.fh = cam.getImageIntrinsics().getFocalLength()[0] / (sensorDeg % 180 == 90 ? w : h);
+        final Shot s = new Shot(); s.az = az; s.el = el; s.d = dist; s.roll = roll; s.ring = ring; final float fpx = cam.getImageIntrinsics().getFocalLength()[0];
         s.file = String.format(Locale.US, "s%03d.jpg", (int) (System.nanoTime() / 1000000 % 1000000));
         lastCap = System.currentTimeMillis(); shots.add(s); busy.incrementAndGet();
         work.execute(new Runnable() { public void run() {
@@ -301,10 +302,13 @@ public class ScanActivity extends Activity implements GLSurfaceView.Renderer {
                 s.sharp = sharp(nv, w, h);
                 if (blurry(s)) { shots.remove(s); return; }   /* 模糊的不要，經過同一個角度會再拍 */
                 ByteArrayOutputStream o = new ByteArrayOutputStream(); new YuvImage(nv, ImageFormat.NV21, w, h, null).compressToJpeg(new Rect(0, 0, w, h), 92, o);
-                BitmapFactory.Options op = new BitmapFactory.Options(); op.inPreferredConfig = Bitmap.Config.RGB_565; op.inPreferredConfig = Bitmap.Config.ARGB_8888;
-                Bitmap b = BitmapFactory.decodeByteArray(o.toByteArray(), 0, o.size(), op); Matrix m = new Matrix(); float k = Math.min(1f, 1280f / Math.max(w, h)); m.postScale(k, k); m.postRotate(sensorDeg);
-                Bitmap u = Bitmap.createBitmap(b, 0, 0, w, h, m, true); s.w = u.getWidth(); s.h = u.getHeight();
-                FileOutputStream os = new FileOutputStream(new File(dir(ScanActivity.this), s.file)); u.compress(Bitmap.CompressFormat.JPEG, 90, os); os.close(); if (u != b) b.recycle(); u.recycle();
+                BitmapFactory.Options op = new BitmapFactory.Options(); op.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                Bitmap b = BitmapFactory.decodeByteArray(o.toByteArray(), 0, o.size(), op); Matrix m = new Matrix(); m.postRotate(sensorDeg);
+                Bitmap u0 = Bitmap.createBitmap(b, 0, 0, w, h, m, true);
+                /* 只留頭部附近 60 公分高的範圍：在 1.2 公尺外，頭只佔畫面一小塊 */
+                int uw = u0.getWidth(), uh = u0.getHeight(), ch = Math.min(uh, Math.round(fpx * .60f / s.d)), cw = Math.min(uw, Math.round(ch * .75f)), ox = Math.max(0, Math.min(uw - cw, Math.round(uw / 2f + fpx * px - cw / 2f))), oy = Math.max(0, Math.min(uh - ch, Math.round(uh / 2f - fpx * py - ch / 2f)));
+                Bitmap u = Bitmap.createBitmap(u0, ox, oy, cw, ch); s.fh = fpx / ch; s.cx = (uw / 2f - ox) / cw; s.cy = (uh / 2f - oy) / ch; s.w = u.getWidth(); s.h = u.getHeight();
+                FileOutputStream os = new FileOutputStream(new File(dir(ScanActivity.this), s.file)); u.compress(Bitmap.CompressFormat.JPEG, 90, os); os.close(); if (u0 != b) b.recycle(); if (u != u0) u0.recycle(); u.recycle();
                 mark(s);
             } catch (Throwable t) { shots.remove(s); } finally { busy.decrementAndGet(); }
         } });

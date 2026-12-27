@@ -72,7 +72,7 @@ if (mqDark.addEventListener) mqDark.addEventListener('change', () => applyTheme(
 
 /* ---------- 面板與對話框：開啟的都放進 layers，返回鍵從最上層開始關 ---------- */
 const layers = [];
-function layer(w, onClose) { const me = {el: w, closed: false, close(v) { if (me.closed) return; me.closed = true; const i = layers.indexOf(me); if (i >= 0) layers.splice(i, 1); w.classList.remove('on'); w.style.pointerEvents = 'none'; setTimeout(() => w.remove(), 270); if (onClose) onClose(v); }};
+function layer(w, onClose) { const me = {el: w, closed: false, close(v) { if (me.closed) return; me.closed = true; const i = layers.indexOf(me); if (i >= 0) layers.splice(i, 1); w.classList.remove('on'); w.style.pointerEvents = 'none'; setTimeout(() => w.remove(), 270); if (onClose) onClose(v); setTimeout(() => Ana.back(), 30); }};
   $('.bg', w).onclick = () => me.close(); document.body.append(w); layers.push(me); requestAnimationFrame(() => requestAnimationFrame(() => { if (!me.closed) w.classList.add('on'); })); return me; }
 function sheet(title, html, foot, onClose) { const w = el(`<div class="lay" role="dialog" aria-modal="true"><div class="bg"></div><div class="sheet"><div class="shH"><b></b><button class="ic" aria-label="關閉">${ik('x')}</button></div><div class="shB"></div>${foot ? `<div class="shF">${foot}</div>` : ''}</div></div>`);
   $('.shH b', w).textContent = title; $('.shB', w).innerHTML = html || ''; const me = layer(w, onClose); $('.shH .ic', w).onclick = () => me.close(); me.body = $('.shB', w); me.foot = $('.shF', w); return me; }
@@ -80,4 +80,6 @@ function sheet(title, html, foot, onClose) { const w = el(`<div class="lay" role
 function dialog(title, html, btns, onClose) { const w = el(`<div class="lay mid" role="alertdialog" aria-modal="true"><div class="bg"></div><div class="dlg"><h3></h3><div class="body">${html}</div><div class="btns" style="--n:${btns.length === 2 ? 2 : 1}">${btns.map((b, i) => `<button class="btn ${b[2] || ''}" data-i="${i}">${esc(b[0])}</button>`).join('')}</div></div></div>`);
   $('h3', w).textContent = title; const me = layer(w, onClose); $$('[data-i]', w).forEach(b => b.onclick = () => { const f = btns[+b.dataset.i][1]; me.close(true); if (f) f(); }); return me; }
 const ask = (title, msg, ok, bad) => new Promise(res => { let v = false; dialog(title, esc(msg), [['取消', null], [ok, () => { v = true; }, bad ? 'bad' : 'pri']], () => setTimeout(() => res(v))); });
+/* 手動貼上 AI 的回覆。按「讀取」才會帶入 */
+const pasteText = use => { const d = dialog('貼上回覆', '<textarea class="fld" rows="6" aria-label="AI 的回覆"></textarea>', [['取消', null], ['讀取', () => { const v = $('textarea', d.el).value.trim(); if (v) setTimeout(() => use(v)); else toast('還沒有貼上內容'); }, 'pri']]); };
 const askText = (title, val, ph, max) => new Promise(res => { let v = null; const d = dialog(title, `<input class="fld" maxlength="${max}" placeholder="${esc(ph)}" aria-label="${esc(title)}">`, [['取消', null], ['確定', () => { v = i.value.trim(); }, 'pri']], () => setTimeout(() => res(v))); const i = $('input', d.el); i.value = val || ''; i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { v = i.value.trim(); d.close(); } }; setTimeout(() => i.focus(), 260); });

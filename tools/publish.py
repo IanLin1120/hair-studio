@@ -19,4 +19,5 @@ for x in L[KEEP:]:
 json.dump(L[:KEEP], open('apks.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 json.dump({'app': ver, 'apk': code, 'notes': notes}, open('version.json', 'w', encoding='utf-8'), ensure_ascii=False)
 shutil.copytree('web/dist', '.', dirs_exist_ok=True)
+shutil.copy('web/data/hairstyles.json', 'hairstyles.json')   # App 會自動抓新版髮型資料
 open('.nojekyll', 'w').close(); print('published', name, len(data))

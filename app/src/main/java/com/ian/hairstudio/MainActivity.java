@@ -117,6 +117,38 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
         web.loadUrl("https://" + HOST + "/index.html");
+        if (b == null) intake(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); intake(i); }
+
+    /* ---- 接收其他 App 分享來的圖片：先存成暫存檔，再由網頁端預覽、確認後才存進髮型書 ---- */
+    static final int IN_MAX = 12; static final long IN_BYTES = 40L << 20;
+    static File inDir(Context c) { File d = new File(c.getCacheDir(), "in"); d.mkdirs(); return d; }
+    final org.json.JSONArray inbox = new org.json.JSONArray();
+    void intake(Intent i) {
+        if (i == null || i.getType() == null || !i.getType().startsWith("image/")) return;
+        final ArrayList<Uri> L = new ArrayList<Uri>();
+        try {
+            if (Intent.ACTION_SEND.equals(i.getAction())) { Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM); if (u != null) L.add(u); }
+            else if (Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) { ArrayList<Uri> a = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM); if (a != null) L.addAll(a); }
+        } catch (Throwable t) { return; }
+        if (L.isEmpty()) return;
+        new Thread() { @Override public void run() {
+            int bad = 0; long stamp = System.currentTimeMillis();
+            for (int k = 0; k < L.size() && k < IN_MAX; k++) {
+                Uri u = L.get(k); File f = new File(inDir(MainActivity.this), "i" + stamp + k + ".img"); InputStream in = null; OutputStream out = null;
+                try {
+                    if (!"content".equals(u.getScheme())) throw new Exception("scheme");   /* 只收系統授權的分享，不讀檔案路徑 */
+                    in = getContentResolver().openInputStream(u); out = new FileOutputStream(f); byte[] b = new byte[65536]; int n; long t = 0;
+                    while ((n = in.read(b)) > 0) { t += n; if (t > IN_BYTES) throw new Exception("too big"); out.write(b, 0, n); }
+                    out.close(); out = null; synchronized (inbox) { inbox.put(f.getName()); }
+                } catch (Throwable e) { bad++; f.delete(); }
+                finally { try { if (in != null) in.close(); if (out != null) out.close(); } catch (Exception e) { } }
+            }
+            final int no = bad + Math.max(0, L.size() - IN_MAX);
+            runOnUiThread(new Runnable() { public void run() { if (web != null) web.evaluateJavascript("window.__shared&&__shared(" + no + ")", null); } });
+        } }.start();
     }
 
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); fastDisplay(); if (tiltOn) sensor(true); }
@@ -235,7 +267,7 @@ public class MainActivity extends Activity {
             String p = u.getPath();
             if (p == null || p.isEmpty() || p.equals("/")) p = "/index.html";
             try {
-                InputStream in = p.matches("/scan/s\\d+\\.jpg") ? new java.io.FileInputStream(new File(ScanActivity.dir(MainActivity.this), p.substring(6))) : getAssets().open(p.substring(1));
+                InputStream in = p.matches("/in/i\\d+\\.img") ? new java.io.FileInputStream(new File(inDir(MainActivity.this), p.substring(4))) : p.matches("/scan/s\\d+\\.jpg") ? new java.io.FileInputStream(new File(ScanActivity.dir(MainActivity.this), p.substring(6))) : getAssets().open(p.substring(1));
                 String m = mime(p);
                 WebResourceResponse res = new WebResourceResponse(m, m.startsWith("text/") || m.endsWith("javascript") || m.endsWith("json") ? "utf-8" : null, in);
                 HashMap<String, String> h = new HashMap<String, String>();
@@ -352,6 +384,30 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openUrl(final String url) { ui(new Runnable() { public void run() { openExternal(url); } }); }
         @JavascriptInterface public void copy(final String t) { ui(new Runnable() { public void run() { ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("text", t)); } }); }
         @JavascriptInterface public void share(final String text) { ui(new Runnable() { public void run() { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "分享")); } }); }
+        @JavascriptInterface public String paste() { try { ClipData c = ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).getPrimaryClip(); return c == null || c.getItemCount() == 0 ? "" : String.valueOf(c.getItemAt(0).coerceToText(MainActivity.this)); } catch (Throwable t) { return ""; } }
+        /** 分享進來、還沒處理的圖片檔名。讀過就清空清單，檔案等網頁端存好才刪 */
+        @JavascriptInterface public String takeShared() { synchronized (inbox) { String s = inbox.toString(); while (inbox.length() > 0) inbox.remove(0); return s; } }
+        @JavascriptInterface public void clearShared() { File[] L = inDir(MainActivity.this).listFiles(); if (L != null) for (File f : L) f.delete(); }
+        /** 把文字和圖片交給指定的 App；沒安裝就開分享清單。不會自動送出。list＝[{mime,b64}] */
+        @JavascriptInterface public String shareFiles(String list, final String text, final String pkg) {
+            try {
+                org.json.JSONArray a = new org.json.JSONArray(list); final ArrayList<Uri> us = new ArrayList<Uri>(); String mime = "image/*"; File d = ShareFiles.dir(MainActivity.this);
+                for (int i = 0; i < a.length(); i++) { org.json.JSONObject o = a.getJSONObject(i); mime = o.optString("mime", "image/jpeg"); if (!mime.matches("image/(jpeg|png|webp)")) return "fail"; File f = new File(d, "s" + System.currentTimeMillis() + i + "." + mime.substring(6).replace("jpeg", "jpg")); OutputStream s = new FileOutputStream(f); s.write(Base64.decode(o.getString("b64"), Base64.DEFAULT)); s.close(); us.add(ShareFiles.uri(MainActivity.this, f)); }
+                final Intent i = new Intent(us.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND).setType(us.isEmpty() ? "text/plain" : us.size() > 1 ? "image/*" : mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                if (text != null && !text.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text);
+                if (us.size() == 1) i.putExtra(Intent.EXTRA_STREAM, us.get(0)); else if (us.size() > 1) i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, us);
+                if (!us.isEmpty()) { ClipData c = ClipData.newRawUri("image", us.get(0)); for (int k = 1; k < us.size(); k++) c.addItem(new ClipData.Item(us.get(k))); i.setClipData(c); }
+                final boolean to = pkg != null && pkg.matches("[a-zA-Z0-9_.]+") && getPackageManager().queryIntentActivities(new Intent(i).setPackage(pkg), 0).size() > 0;
+                ui(new Runnable() { public void run() { startActivity(to ? i.setPackage(pkg) : Intent.createChooser(i, "分享")); } });
+                return to ? "ok" : "chooser";
+            } catch (Throwable t) { return "fail"; }
+        }
+        /** 大檔分段寫入暫存再分享（圖片包）。一次只處理一個檔案 */
+        File big; OutputStream bigOut;
+        @JavascriptInterface public synchronized boolean bigOpen(String name) { try { if (bigOut != null) bigOut.close(); big = new File(ShareFiles.dir(MainActivity.this), name.replaceAll("[^A-Za-z0-9_.-]", "_")); bigOut = new FileOutputStream(big); return true; } catch (Throwable t) { return false; } }
+        @JavascriptInterface public synchronized boolean bigAdd(String b64) { try { bigOut.write(Base64.decode(b64, Base64.DEFAULT)); return true; } catch (Throwable t) { return false; } }
+        @JavascriptInterface public synchronized boolean bigShare(final String mime) { try { bigOut.close(); bigOut = null; final Uri u = ShareFiles.uri(MainActivity.this, big); ui(new Runnable() { public void run() { Intent i = new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(ClipData.newRawUri("file", u)); startActivity(Intent.createChooser(i, "儲存或分享")); } }); return true; } catch (Throwable t) { return false; } }
+        @JavascriptInterface public String freeSpace() { return String.valueOf(getCacheDir().getUsableSpace()); }
         /** 圖片存到相簿（圖片／髮型試衣間）；share＝true 時不存相簿，只開分享選單 */
         @JavascriptInterface public boolean shareImg(String b64, String name, final String text, boolean share) {
             try {

@@ -16,14 +16,19 @@ open(os.path.join(root, 'AndroidManifest.xml'), 'w', encoding='utf-8').write(f''
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
     <!-- App 內下載並安裝新版 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <queries><intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>
+    <queries><intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <!-- 分享到這三個 App；沒安裝就開分享清單 -->
+        <package android:name="com.google.android.apps.bard" /><package android:name="com.openai.chatgpt" /><package android:name="com.anthropic.claude" /></queries>
     <!-- allowBackup=false：臉部資料只留在手機，不讓系統自動備份到雲端 -->
     <application android:label="@string/app_name" android:icon="@mipmap/ic_l0" android:roundIcon="@mipmap/ic_l0"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false"
         android:hardwareAccelerated="true" android:largeHeap="true" android:usesCleartextTraffic="false">
         <activity android:name="com.ian.hairstudio.MainActivity" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density"
-            android:windowSoftInputMode="adjustResize" />
+            android:windowSoftInputMode="adjustResize">
+            <!-- 接收其他 App 分享來的圖片 -->
+            <intent-filter android:label="@string/app_name"><action android:name="android.intent.action.SEND" /><action android:name="android.intent.action.SEND_MULTIPLE" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="image/*" /></intent-filter>
+        </activity>
         <activity android:name="com.ian.hairstudio.ScanActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density" android:theme="@android:style/Theme.Material.NoActionBar" />
         <!-- ARCore 是選用：不支援的手機仍可用照片建立頭模 -->
         <meta-data android:name="com.google.ar.core" android:value="optional" />

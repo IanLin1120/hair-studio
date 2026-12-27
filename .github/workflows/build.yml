@@ -1,6 +1,8 @@
 name: Build APK
 on:
   workflow_dispatch:
+    inputs:
+      publish: { description: '發布到網站（不勾＝只試建置）', type: boolean, default: false }
   push:
     branches: [main]
     paths: ['VERSION']
@@ -30,7 +32,15 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
+      - name: 核對簽章與版本
+        run: |
+          B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); A=app/build/outputs/apk/release/app-release.apk
+          $B/apksigner verify --print-certs $A | grep 'certificate SHA-256'; $B/aapt dump badging $A | head -1
+          $B/apksigner verify --print-certs $A | grep -q "$(cat tools/cert.txt)" || { echo "::error::簽章和之前的版本不同，停止發布"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: app/build/outputs/apk/release/app-release.apk, retention-days: 7 }
       - name: 發布
+        if: github.event_name == 'push' || inputs.publish
         run: |
           python3 tools/publish.py app/build/outputs/apk/release/app-release.apk
           git config user.name github-actions; git config user.email actions@users.noreply.github.com

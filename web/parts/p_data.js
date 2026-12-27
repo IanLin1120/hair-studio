@@ -2,7 +2,7 @@
    髮型與髮色資料：內建一份，之後從網站抓新版（不必重裝 App）；使用者匯入的流行款另外存
    ============================================================ */
 const HAIR_DATA = __HAIR__;
-const NM = {g: {f: '女生', m: '男生', u: '中性'}, c: {TW: '台灣', KR: '韓國', JP: '日本', US: '美國', EU: '歐洲'}, l: {s: '短髮', m: '中長髮', l: '長髮'}, x: {st: '直髮', cu: '捲髮', pm: '燙髮'}, f: {圓: '圓臉', 方: '方臉', 長: '長臉', 菱: '菱形臉', 蛋: '鵝蛋臉', 心: '心形臉'}};
+const NM = {g: {f: '女生', m: '男生', u: '中性'}, c: {TW: '台灣', KR: '韓國', JP: '日本', US: '美國', EU: '歐洲', ME: '我的'}, l: {s: '短髮', m: '中長髮', l: '長髮'}, x: {st: '直髮', cu: '捲髮', pm: '燙髮'}, f: {圓: '圓臉', 方: '方臉', 長: '長臉', 菱: '菱形臉', 蛋: '鵝蛋臉', 心: '心形臉'}};
 const ANG = [['front', '正面'], ['l45', '左 45°'], ['left', '左側'], ['right', '右側'], ['back', '後面'], ['top', '頭頂']];
 const DB = {d: HAIR_DATA, x: [], S: [], im: {},
   ok(d) { return !!d && Number.isInteger(d.v) && Array.isArray(d.styles) && d.styles.length >= 40 && Array.isArray(d.colors) && d.colors.length >= 12 && !!d.src && d.styles.every(s => /^[a-z0-9-]{2,40}$/.test(s.id) && s.n && Array.isArray(s.d) && s.d.length === 7 && Array.isArray(s.cm) && s.cm.length === 4 && NM.l[s.l] && NM.x[s.x] && NM.g[s.g] && NM.c[s.c]) && d.colors.every(c => /^#[0-9A-F]{6}$/i.test(c.x)) && Object.values(d.src).every(s => /^https:\/\//.test(s[1])); },
@@ -15,6 +15,7 @@ const DB = {d: HAIR_DATA, x: [], S: [], im: {},
   async put(id, v, cv, by) { const jpg = (c, q) => new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('圖片轉檔失敗')), 'image/webp', q)), t = document.createElement('canvas'), k = Math.min(1, 420 / Math.max(cv.width, cv.height)); t.width = Math.round(cv.width * k); t.height = Math.round(cv.height * k); const g = t.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cv, 0, 0, t.width, t.height); const b = await jpg(cv, .9), tb = await jpg(t, .82); await IDB.put(`im:${id}:${v}`, {b, tb}); (DB.im[id] = DB.im[id] || {})[v] = {w: cv.width, h: cv.height, s: b.size, by, at: Date.now()}; Th.drop(id, v); await IDB.put('imx', DB.im); },
   async del(id, v) { await IDB.del(`im:${id}:${v}`); if (DB.im[id]) { delete DB.im[id][v]; if (!Object.keys(DB.im[id]).length) delete DB.im[id]; } Th.drop(id, v); await IDB.put('imx', DB.im); }};
 /* 縮圖：捲到附近才讀，網址集中管理，最多留 120 張 */
+const mineImg = (s, v) => (DB.imgs(s.id)[v] || {}).by === 'ref';
 const Th = {m: new Map(), async url(id, v) { const k = id + ':' + v; if (Th.m.has(k)) { const u = Th.m.get(k); Th.m.delete(k); Th.m.set(k, u); return u; } const r = await IDB.get('im:' + k); if (!r) return ''; const u = URL.createObjectURL(r.tb); Th.m.set(k, u); if (Th.m.size > 120) { const [a, b] = Th.m.entries().next().value; Th.m.delete(a); setTimeout(() => URL.revokeObjectURL(b), 4000); } return u; },
   drop(id, v) { const k = id + ':' + v, u = Th.m.get(k); if (u) { Th.m.delete(k); setTimeout(() => URL.revokeObjectURL(u), 4000); } },
   ob: null, watch(root) { if (Th.ob) Th.ob.disconnect(); Th.ob = new IntersectionObserver(L => L.forEach(e => { if (e.isIntersecting) { Th.ob.unobserve(e.target); Th.fill(e.target); } }), {root, rootMargin: '300px'}); $$('img[data-th]', root).forEach(i => Th.ob.observe(i)); },

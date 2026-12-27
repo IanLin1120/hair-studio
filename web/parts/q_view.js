@@ -22,4 +22,4 @@ const PV = {st: 0, el: null, L: [], i: 0, U: new Map(), z: 1, x: 0, y: 0,
 };
 addEventListener('resize', () => { if (PV.st === 2) { PV.z = 1; PV.x = PV.y = 0; PV.set(); PV.r0 = 'scale(.9)'; } });
 /* 看某一款的所有照片 */
-const seeStyle = (s, v, from) => { const L = ANG.filter(a => DB.imgs(s.id)[a[0]]); if (!L.length) return; PV.open(L.map(a => ({t: `${s.n}　${a[1]}`, s: `AI 生成 ${DB.imgs(s.id)[a[0]].w}×${DB.imgs(s.id)[a[0]].h}`, get: async () => { const r = await IDB.get(`im:${s.id}:${a[0]}`); return r && r.b; }})), Math.max(0, L.findIndex(a => a[0] === v)), from); };
+const seeStyle = (s, v, from) => { const L = ANG.filter(a => DB.imgs(s.id)[a[0]]); if (!L.length) return; PV.open(L.map(a => ({t: `${s.n}　${a[1]}`, s: `${mineImg(s, a[0]) ? '參考照片' : 'AI 生成'} ${DB.imgs(s.id)[a[0]].w}×${DB.imgs(s.id)[a[0]].h}`, get: async () => { const r = await IDB.get(`im:${s.id}:${a[0]}`); return r && r.b; }})), Math.max(0, L.findIndex(a => a[0] === v)), from); };

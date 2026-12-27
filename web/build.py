@@ -5,7 +5,7 @@ here = os.path.dirname(os.path.abspath(__file__)); root = os.path.join(here, '..
 R = lambda *p: open(os.path.join(here, *p), encoding='utf-8').read()
 ver = open(os.path.join(root, 'VERSION')).read().strip(); cfg = json.load(open(os.path.join(root, 'app.json'), encoding='utf-8'))
 notes = [x.strip() for x in open(os.path.join(root, 'RELEASE_NOTES.txt'), encoding='utf-8') if x.strip()]
-app = '\n'.join(R('parts', n + '.js') for n in ['a_core', 'b_icons', 'c_people', 'g_head', 'h_view', 'i_cam', 'j_headui', 'k_color', 'l_real', 'm_scan', 'n_video', 'o_draw', 'p_data', 'q_view', 'r_gen', 's_flip', 't_book', 'u_color', 'd_pages', 'e_update', 'f_settings'])
+app = '\n'.join(R('parts', n + '.js') for n in ['a_core', 'b_icons', 'c_people', 'g_head', 'h_view', 'i_cam', 'j_headui', 'k_color', 'l_real', 'm_scan', 'n_video', 'v_hair3', 'o_draw', 'p_data', 'q_view', 'r_gen', 's_flip', 't_book', 'u_color', 'w_dye', 'x_try', 'y_ref', 'd_pages', 'e_update', 'f_settings'])
 for k, v in {'__VER__': ver, '__NAME__': cfg['name'], '__REPO__': cfg['repo'], '__LOOK__': R('look.json'), '__HAIR__': R('data', 'hairstyles.json'), '__NOTES__': json.dumps(notes, ensure_ascii=False)}.items(): app = app.replace(k, v)
 assert '</script' not in app.lower() and f"APP_VERSION = '{ver}'" in app
 desc = 'AI 髮型髮色 App：先試再剪。'

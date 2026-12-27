@@ -1,5 +1,5 @@
 /* 五個分頁。還沒做的功能只說明內容與開放階段，不放按鈕 */
-const STAGES = ['外殼、設定、自動更新', '拍攝引導、3D 頭模', '髮型書、髮色資料庫', '離線染色、換髮型', 'AI 評分與推薦', '規格卡、PDF、紀錄', '備份、分享、說明書'], STAGE = 3;
+const STAGES = ['外殼、設定、自動更新', '拍攝引導、3D 頭模', '髮型書、髮色資料庫', '離線染色、換髮型', 'AI 評分與推薦', '規格卡、PDF、紀錄', '備份、分享、說明書'], STAGE = 4;
 const A = {
   head: '<svg viewBox="0 0 220 120"><ellipse class="soft" cx="110" cy="60" rx="100" ry="28"/><path class="soft" stroke-dasharray="3 6" d="M10 60h200"/><path d="M92 104V90C76 84 70 68 72 50c2-20 18-34 40-33 22 1 34 14 34 33l7 13-8 3c1 13-2 21-15 21h-4v17"/><path class="olive" d="M74 44c22 3 42-3 54-19M72 55c10 1 18 0 26-2"/><circle cx="35" cy="78" r="5"/><circle cx="110" cy="88" r="0"/><circle cx="185" cy="78" r="5"/><circle class="olive" cx="35" cy="42" r="4"/><circle class="olive" cx="185" cy="42" r="4"/></svg>',
   book: '<svg viewBox="0 0 220 120"><path d="M110 26C88 12 58 12 34 20v78c24-8 54-8 76 6 22-14 52-14 76-6V20c-24-8-54-8-76 6zM110 26v78"/><path class="olive" d="M58 78V66c-8-5-10-18-3-26 8-9 24-8 29 2 4 8 2 18-5 24v12"/><path class="soft" d="M128 40c14-4 28-4 42-1M128 54c14-4 28-4 42-1M128 68c14-4 28-4 42-1M128 82c9-2 16-3 24-2"/></svg>',
@@ -9,7 +9,7 @@ const A = {
 const PAGES = {
   Head: {t: '頭型'},
   Book: {t: '髮型書'},
-  Try: {t: '試髮', art: 'wand', h: '套到自己臉上試試看', p: '換髮型、換髮色，或兩個一起換，五官和膚色保持不變。', s: 4, L: [['drop', '快速染色', '在手機上完成，不需要網路'], ['wand', '擬真換髮型', '分享到 Gemini 或 ChatGPT 生成後傳回'], ['scis', '前後比較', '左右滑動比較，瀏海和長度可再調整']]},
+  Try: {t: '試髮'},
   Ana: {t: '分析', art: 'chart', h: '知道為什麼適合', p: '髮型與髮色分開評分，每個分項和權重都看得到。', s: 5, L: [['chart', '分項評分', '同樣的條件，每次分數都一樣'], ['sun', '個人色彩', '依校色後的膚色推薦髮色'], ['chat', 'AI 顧問', '可以分享到 Claude 再貼回結果']]},
   Card: {t: '紀錄', art: 'card', h: '給設計師看的規格卡', p: '把多角度圖、長度和髮色整理成一張，當場就能看懂。', s: 6, L: [['card', '剪裁規格卡', '各部位長度、層次、吹整步驟'], ['pdf', '匯出 PDF 或長圖', '可以分享到 LINE 或存進相簿'], ['bell', '回剪與補染提醒', '記下店家、價格和滿意度']]}};
 const NAV = [['Head', 'head'], ['Book', 'book'], ['Try', 'wand'], ['Ana', 'chart'], ['Card', 'card']];
@@ -19,7 +19,7 @@ function pageHtml(k) { const p = PAGES[k];
   return `<div class="in cols"><section class="card"><div class="art">${A[p.art]}</div><span class="stage">第 ${p.s} 階段開放</span><h2>${p.h}</h2><p>${p.p}</p></section><section class="card"><ul class="pts">${p.L.map(x => `<li>${ik(x[0])}<span><b>${x[1]}</b><small>${x[2]}</small></span></li>`).join('')}</ul></section></div>`; }
 function drawTop() { const p = Ppl.now(), t = $('#top'); if (tab === 'Set') { t.innerHTML = `<button class="ic" data-a="home" aria-label="返回">${ik('back')}</button><span class="who"><span><b>設定</b></span></span>`; return; }
   t.innerHTML = `<button class="who" data-a="who" aria-label="切換人物，目前是 ${esc(p.name)}">${Ppl.av(p)}<span><b>${esc(p.name)}</b><small>點一下切換人物</small></span></button>${tab === 'Head' ? `<button class="ic" data-a="set" aria-label="設定">${ik('gear')}</button>` : ''}`; }
-function go(k) { if (k !== 'Head' && HV.r) HV.stop(); if (k === tab && $('#pg' + k).innerHTML) { $('#pg' + k).scrollTo({top: 0, behavior: 'smooth'}); return; } tab = k; const pg = $('#pg' + k); if (k === 'Set') { pg.innerHTML = setHtml(); pg.scrollTop = 0; } else if (k === 'Head') HU.draw(); else if (k === 'Book') Bk.draw(); else if (!pg.innerHTML) pg.innerHTML = pageHtml(k);
+function go(k) { if (k !== 'Head' && HV.r) HV.stop(); if (k === tab && $('#pg' + k).innerHTML) { $('#pg' + k).scrollTo({top: 0, behavior: 'smooth'}); return; } tab = k; const pg = $('#pg' + k); if (k === 'Set') { pg.innerHTML = setHtml(); pg.scrollTop = 0; } else if (k === 'Head') HU.draw(); else if (k === 'Book') Bk.draw(); else if (k === 'Try') Try.draw(); else if (!pg.innerHTML) pg.innerHTML = pageHtml(k);
   $$('.page').forEach(x => x.classList.toggle('on', x === pg)); $$('#nav button').forEach(b => { const on = b.dataset.t === (k === 'Set' ? 'Head' : k); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); drawTop(); }
 /* 返回鍵：最上層面板 → 設定 → 其他分頁 → 首頁 → 離開 */
 window.__back = () => { if (layers.length) { layers[layers.length - 1].close(); return true; } if (tab !== 'Head') { go('Head'); return true; } return false; };

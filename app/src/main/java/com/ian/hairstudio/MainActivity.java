@@ -303,7 +303,27 @@ public class MainActivity extends Activity {
         /* ---- 拍攝：水平感測、語音提示、螢幕保持開著 ---- */
         @JavascriptInterface public void tilt(final boolean on) { ui(new Runnable() { public void run() { tiltOn = on; sensor(on); } }); }
         /* 主鏡頭與前鏡頭的焦距 ÷ 感光元件長邊，近拍的透視校正用。不需要相機權限 */
-        @JavascriptInterface public String camInfo() { org.json.JSONObject o = new org.json.JSONObject(); try { android.hardware.camera2.CameraManager m = (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE); for (String id : m.getCameraIdList()) { android.hardware.camera2.CameraCharacteristics c = m.getCameraCharacteristics(id); Integer f = c.get(android.hardware.camera2.CameraCharacteristics.LENS_FACING); float[] a = c.get(android.hardware.camera2.CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS); android.util.SizeF s = c.get(android.hardware.camera2.CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE); if (f == null || a == null || a.length == 0 || s == null) continue; String k = f == 0 ? "front" : f == 1 ? "back" : null; double v = a[0] / Math.max(s.getWidth(), s.getHeight()); if (k != null && !o.has(k) && v > .4 && v < 1.4) o.put(k, v); } } catch (Exception e) { } return o.toString(); }
+        @JavascriptInterface public String camInfo() {
+            /* front／back：焦距除以感光元件長邊；list：每顆鏡頭；main：等效焦段最接近 24 毫米的後鏡頭 */
+            org.json.JSONObject o = new org.json.JSONObject(); org.json.JSONArray list = new org.json.JSONArray(); double best = 99;
+            try {
+                android.hardware.camera2.CameraManager m = (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE);
+                for (String id : m.getCameraIdList()) {
+                    android.hardware.camera2.CameraCharacteristics c = m.getCameraCharacteristics(id);
+                    Integer f = c.get(android.hardware.camera2.CameraCharacteristics.LENS_FACING);
+                    float[] a = c.get(android.hardware.camera2.CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS);
+                    android.util.SizeF s = c.get(android.hardware.camera2.CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE);
+                    if (f == null || a == null || a.length == 0 || s == null || s.getWidth() <= 0) continue;
+                    String k = f == 0 ? "front" : f == 1 ? "back" : null; if (k == null) continue;
+                    double v = a[0] / Math.max(s.getWidth(), s.getHeight()), eq = a[0] * 43.27 / Math.hypot(s.getWidth(), s.getHeight()), d = Math.abs(eq - 24);
+                    list.put(new org.json.JSONObject().put("id", id).put("k", k).put("eq", Math.round(eq * 10) / 10.0).put("v", v));
+                    if (f == 1 && d < best - 1.5) { best = d; o.put("main", id); if (v > .4 && v < 1.4) o.put("back", v); }
+                    if (f == 0 && !o.has("front") && v > .4 && v < 1.4) o.put("front", v);
+                }
+                o.put("list", list);
+            } catch (Exception e) { }
+            return o.toString();
+        }
         @JavascriptInterface public void keepOn(final int on) { ui(new Runnable() { public void run() { if (on == 1) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } }); }
         @JavascriptInterface public void hush() { ui(new Runnable() { public void run() { if (tts != null) tts.stop(); } }); }
         @JavascriptInterface public void say(final String text, final float pitch, final float rate, final float vol) {

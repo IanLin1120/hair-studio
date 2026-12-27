@@ -26,7 +26,7 @@ const IDB = {db: null, mem: new Map(),
   clear: () => IDB.db ? IDB.run('readwrite', s => s.clear()) : Promise.resolve(IDB.mem.clear())};
 
 /* ---------- 設定 ---------- */
-const S_DEF = {autoUpd: true, theme: 'auto', skin: 'd3', palette: 'earth', scale: 100, hapLv: 2, hapAll: true, sound: true, orient: 0, look: 0, camTol: 3, camSay: true, camVib: true, camAuto: true, scanDist: .8, real: false, camLens: 1};
+const S_DEF = {autoUpd: true, theme: 'auto', skin: 'd3', palette: 'earth', scale: 100, hapLv: 2, hapAll: true, sound: true, orient: 0, look: 0, camTol: 3, camSay: true, camVib: true, camAuto: true, scanDist: .8, real: false};
 let S = {...S_DEF};
 const saveS = () => { lsSet('hs.look', {theme: S.theme, skin: S.skin, palette: S.palette, scale: S.scale}); return IDB.put('S', S).catch(saveErr); };
 const saveErr = e => toast('儲存失敗：' + (e && e.message || e), 4000);

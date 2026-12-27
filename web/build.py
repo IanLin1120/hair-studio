@@ -30,7 +30,7 @@ man = json.dumps({'id': './', 'name': cfg['name'], 'short_name': cfg['name'], 'd
 for d in (os.path.join(here, 'dist'), os.path.join(root, 'app', 'src', 'main', 'assets')):
     os.makedirs(d, exist_ok=True); open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(html); open(os.path.join(d, 'manifest.webmanifest'), 'w', encoding='utf-8').write(man)
     for n in ('icon-180.png', 'icon-192.png'): shutil.copy(os.path.join(here, n), d)
-    shutil.copytree(os.path.join(here, 'm'), os.path.join(d, 'm'), dirs_exist_ok=True)
+    shutil.copytree(os.path.join(here, 'm'), os.path.join(d, 'm'), dirs_exist_ok=True); shutil.copytree(os.path.join(here, 'r'), os.path.join(d, 'r'), dirs_exist_ok=True)
 for n in ('icon-512.png', 'icon-mask.png', 'sw.js'): shutil.copy(os.path.join(here, n), os.path.join(here, 'dist'))
 if shutil.which('node'):
     with tempfile.NamedTemporaryFile('w', suffix='.js', encoding='utf-8') as t: t.write(app); t.flush(); r = subprocess.run(['node', '--check', t.name], capture_output=True, text=True)

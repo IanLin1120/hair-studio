@@ -2,6 +2,7 @@
 """髮型書與髮色資料：改這裡 → python3 web/data/make.py → web/data/hairstyles.json
 名稱與流行出處都來自 SRC 的文章；尺寸、分鐘、週數是一般建議值，App 內會標示。"""
 import json, os, re
+from collections import Counter
 here = os.path.dirname(os.path.abspath(__file__)); DAY = '2026-12-27'
 SRC = {
  'b727': ['女人我最大／美人圈', 'https://www.beauty321.com/amp/post/72727', '2026-07-08'], 'b720': ['女人我最大／美人圈', 'https://www.beauty321.com/amp/post/72035', '2026-05-18'],
@@ -33,7 +34,7 @@ airy-layers|f|KR|空氣感高層次|Airy high layers|에어리 레이어드|l|pm
 jellyfish-mid|f|TW|水母頭鎖骨髮|Jellyfish cut|水母頭|m|st|方長*|直髮、髮量多|11,3,full,in,n,2,0|8,16,30,28||12|6|上層像短鮑伯、下層留長，兩段要分明。|上層內彎，下層吹直。|b706
 line-bob|f|TW|日系直線鮑伯|One-line bob|切りっぱなしボブ|s|st|長蛋*|直髮、中等髮量|-1,0,none,st,c,0,0|22,24,20,9||5|6|外輪廓一刀剪齊，不打層次。|吹直後上護髮油。|b706
 over-ear-bob|f|TW|耳上鮑伯|Above-ear bob|耳上短鮑伯|s|st|蛋圓方*|都適合|-6,2,full,in,n,1,0|7,14,10,4||8|5|髮尾在耳朵上緣收弧，後頸剪服貼。|髮尾輕收，瀏海用手指撥散。|b706
-retro-perm|f|TW|短髮復古燙|Retro short perm|復古捲短髮|s|pm|方圓*|細軟到中等|-1,3,side,curl,l,2,0|13,17,16,9||12|8|小到中捲度，頂部不要捲太緊。|抹慕絲後自然乾，不要用梳子。|b706
+retro-perm|f|TW|短髮復古燙|Retro short perm|復古捲短髮|s|pm|方圓*|細軟到中等|-1,1,side,curl,l,2,0|13,17,16,9||12|8|小到中捲度，頂部不要捲太緊。|抹慕絲後自然乾，不要用梳子。|b706
 kitten-short|f|TW|小貓短髮|Kitten cut|小貓短髮|s|st|圓蛋|細軟到中等|-4,2,see,out,n,3,0|7,11,10,9||6|5|短而柔軟，後頸留一點長度。|手指抓鬆，後頸往外撥。|m949
 kubire-mid|f|JP|收腰中長髮|Kubire medium|くびれミディアム|m|st|圓方|都適合|8,2,see,kub,l,2,0|9,22,28,26||12|8|頸部收窄、髮尾外翹，形成菱形輪廓。|中段往內、髮尾往外各夾一次。|mq1
 kubire-bob|f|JP|收腰鮑伯|Kubire bob|くびれボブ|s|st|圓長|都適合|2,2,see,kub,l,2,0|9,18,20,13||12|7|臉頰外側有圓度，頸部收緊。|側邊內彎，髮尾外翹。|mq2
@@ -67,7 +68,7 @@ caesar-cut|m|KR|凱薩頭|Caesar cut|시저 컷|s|st|長蛋|髮量少、額頭�
 bowl-cut|u|KR|圓蓋頭|Bowl cut|보울 컷|s|st|蛋菱|直髮|-8,2,full,in,n,0,1|7,11,6,2|9 分|5|4|瀏海和側邊連成一圈，下方收短。|由上往下吹順。|gq1
 center-part-men|m|KR|男生中分|Center part|센터 파트|s|st|蛋方|直髮到微捲|-7,3,curt,in,c,1,1|15,15,8,3|9 分漸層|8|5|瀏海到鼻尖，從中間分開。|分線逆吹，再往兩側帶弧度。|gq3
 mash-perm-men|m|JP|蘑菇燙|Mash with soft perm|マッシュ×ニュアンスパーマ|s|pm|長蛋菱|直髮、容易塌|-8,3,see,wave,n,2,1|9,11,6,3|9 分漸層|7|6|蘑菇頭底型加層次，再燙柔和捲度。|抓鬆後自然乾。|fj
-wolf-perm-men|m|JP|狼尾捲髮|Wolf perm|外国人風ウルフパーマ|m|cu|圓蛋方菱*|都適合|3,3,curt,curl,c,3,0|14,14,14,15||7|8|頂部不要剪太短，捲度要明顯。|捲髮慕絲抓捏後自然乾。|fsm
+wolf-perm-men|m|JP|狼尾捲髮|Wolf perm|外国人風ウルフパーマ|m|cu|圓蛋方菱*|都適合|3,1,curt,curl,c,3,0|14,14,14,15||7|8|頂部不要剪太短，捲度要明顯。|捲髮慕絲抓捏後自然乾。|fsm
 very-short|m|JP|不推剪極短髮|Very short, no clipper|刈り上げないベリーショート|s|st|蛋*|軟髮、自然捲*|-10,1,micro,tex,n,2,0|4,4,2,1.5|不推剪|3|4|全程用剪刀，邊緣柔和。|噴海鹽水抓出髮束。|fsv
 spiky-short|m|JP|千禧刺蝟短髮|2000s spiky short|2000年代風スパイキーショート|s|st|圓蛋*|硬髮、直髮*|-9,3,up,spike,n,3,0|7,7,5,3||6|4|頂部剪出長短差，才立得起來。|髮油抓出一束束的尖角。|fsv
 taper-fade|m|EU|低漸層短髮|Taper fade|Taper fade|s|cu|圓方蛋|都適合|-9,2,up,tex,n,1,2|6,6,3,0.5|0 到 6 分|4|2|只在鬢角和後頸做漸層，頂部留紋理。|少量髮泥抓鬆。|mrp
@@ -108,5 +109,10 @@ K = []
 for r in C.strip().split('\n'):
     v = r.split('|'); assert len(v) == 10, r; K.append({'n': v[0], 'x': '#' + v[1], 'lv': int(v[2]), 't': v[3], 'no': v[4], 'w': v[5], 'q': v[6] == 'q', 'wk': int(v[7]), 'fade': v[8], 'fix': v[9]})
 assert sum(k['q'] for k in K) == 12
-json.dump({'v': 1, 'day': DAY, 'src': SRC, 'styles': S, 'colors': K}, open(os.path.join(here, 'hairstyles.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-from collections import Counter; print(len(S), '款', Counter(s['g'] for s in S), Counter(s['c'] for s in S), Counter(s['l'] for s in S), len(K), '色')
+# 顯示順序：高層次、狼尾、紋理這類近年主流放前面；每款配一個示範髮色
+TOP = 'hush-cut butterfly micro-fringe-cap soft-wolf choppy-long c-curl-men airy-layers contour-bob center-part-men split-fringe cloud-bob soft-mullet kubire-mid textured-crop feather-short modern-shag wolf-perm-men bixie jellyfish-mid taper-fade clavi-cut semi-shag flippy-bob mash-perm-men kitten-short bouncy-layers burst-fade sotohane-mid effortless-bob side-texture'.split(); assert set(TOP) <= ids
+S.sort(key=lambda s: TOP.index(s['id']) if s['id'] in TOP else 99)
+HX = {'f': ['#8a6a55', '#7a6a60', '#a07d62', '#5a4336', '#8f6b4a', '#3b2a22', '#94816a', '#6a3f30'], 'm': ['#3b2a22', '#2e2623', '#5a4336', '#4e342a'], 'u': ['#5a4336', '#7a6a60', '#3b2a22']}; cn = Counter()
+for s in S: g = s['g']; s['hx'] = HX[g][cn[g] % len(HX[g])]; cn[g] += 1
+json.dump({'v': 2, 'day': DAY, 'src': SRC, 'styles': S, 'colors': K}, open(os.path.join(here, 'hairstyles.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+print(len(S), '款', Counter(s['g'] for s in S), Counter(s['c'] for s in S), Counter(s['l'] for s in S), len(K), '色')

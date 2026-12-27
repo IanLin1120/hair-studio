@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" >
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- App 內下載並安裝新版 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <queries><intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent></queries>
+    <!-- allowBackup=false：臉部資料只留在手機，不讓系統自動備份到雲端 -->
+    <application android:label="@string/app_name" android:icon="@mipmap/ic_l0" android:roundIcon="@mipmap/ic_l0"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false"
+        android:hardwareAccelerated="true" android:largeHeap="true" android:usesCleartextTraffic="false">
+        <activity android:name="com.ian.hairstudio.MainActivity" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density"
+            android:windowSoftInputMode="adjustResize" />
+        <activity-alias android:name="com.ian.hairstudio.L0" android:targetActivity="com.ian.hairstudio.MainActivity" android:exported="true" android:enabled="true" android:label="@string/app_name" android:icon="@mipmap/ic_l0" android:roundIcon="@mipmap/ic_l0">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.ian.hairstudio.L1" android:targetActivity="com.ian.hairstudio.MainActivity" android:exported="true" android:enabled="false" android:label="@string/app_name" android:icon="@mipmap/ic_l1" android:roundIcon="@mipmap/ic_l1">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.ian.hairstudio.L2" android:targetActivity="com.ian.hairstudio.MainActivity" android:exported="true" android:enabled="false" android:label="@string/app_name" android:icon="@mipmap/ic_l2" android:roundIcon="@mipmap/ic_l2">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.ian.hairstudio.L3" android:targetActivity="com.ian.hairstudio.MainActivity" android:exported="true" android:enabled="false" android:label="@string/app_name" android:icon="@mipmap/ic_l3" android:roundIcon="@mipmap/ic_l3">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.ian.hairstudio.L4" android:targetActivity="com.ian.hairstudio.MainActivity" android:exported="true" android:enabled="false" android:label="@string/app_name" android:icon="@mipmap/ic_l4" android:roundIcon="@mipmap/ic_l4">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.ian.hairstudio.L5" android:targetActivity="com.ian.hairstudio.MainActivity" android:exported="true" android:enabled="false" android:label="@string/app_name" android:icon="@mipmap/ic_l5" android:roundIcon="@mipmap/ic_l5">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="com.ian.hairstudio.L6" android:targetActivity="com.ian.hairstudio.MainActivity" android:exported="true" android:enabled="false" android:label="@string/app_name" android:icon="@mipmap/ic_l6" android:roundIcon="@mipmap/ic_l6">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <provider android:name="com.ian.hairstudio.ShareFiles" android:authorities="${applicationId}.share" android:exported="false" android:grantUriPermissions="true" />
+    </application>
+</manifest>

@@ -1,0 +1,12 @@
+build/
+app/build/
+.gradle/
+local.properties
+*.jks
+*.keystore
+*.p12
+*金鑰*
+web/dist/
+app/src/main/assets/
+__pycache__/
+node_modules/

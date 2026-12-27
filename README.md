@@ -1,0 +1,40 @@
+# 髮型試衣間
+
+AI 髮型髮色 App（繁體中文）。單一 HTML 介面＋Android WebView 外殼，兩者用 `NB` 橋接。套件名稱 `com.ian.hairstudio`。
+
+目前是第 1 階段：外殼、五個分頁、設定、自動更新。
+
+## 第一次設定
+
+1. 儲存庫 Settings → Pages → Source 選 **Deploy from a branch**，Branch 選 `main`、`/ (root)`，按 Save。App 的更新檢查靠這個網址。
+2. （選用）想讓 GitHub 自動建置 APK：Settings → Secrets and variables → Actions，新增 `KEYSTORE_B64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`，內容見自己保管的金鑰說明。
+
+**簽章金鑰和密碼不可放進儲存庫。** 換了金鑰，舊版 App 就無法直接更新。
+
+## 發布新版
+
+1. 改 `RELEASE_NOTES.txt`，一行一個重點。
+2. 執行 `bash tools/release.sh 1.0.2`。
+   - 有設定 Secrets：推上去後由 GitHub Actions 建置、簽章、發布。
+   - 本機有 `KEYSTORE_FILE` 等環境變數與 `ANDROID_JAR`：直接在本機完成。
+
+`versionCode` 由版本號計算（1.0.1 → 10001），版本號不能倒退。網站保留最近 12 版 APK。
+
+## 目錄
+
+| 位置 | 內容 |
+|---|---|
+| `web/parts` | 介面程式，`python3 web/build.py` 組成單一 HTML |
+| `web/base.css` | 唯一的設計規格（顏色、字級、圓角、間距） |
+| `app/` | Android 外殼 |
+| `tools/icons.py` | 7 款 App 圖示 |
+| `test/` | `layout.py` 版面檢查、`flow.py` 功能測試 |
+| `apk/`、`apks.json`、`version.json` | 發布內容 |
+
+## 第三方元件
+
+| 元件 | 授權 |
+|---|---|
+| QR Code Generator for JavaScript（Kazuhiko Arase） | MIT |
+
+不可在這個儲存庫放使用者照片或任何金鑰。

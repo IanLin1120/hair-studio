@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+
+def appVer = rootProject.file('VERSION').text.trim()
+def p = appVer.tokenize('.')
+
+android {
+    namespace 'com.ian.hairstudio'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.ian.hairstudio'
+        minSdk 26
+        targetSdk 35
+        versionCode((p[0] as int) * 10000 + (p[1] as int) * 100 + (p[2] as int))
+        versionName appVer
+    }
+    signingConfigs {
+        release {
+            def ks = System.getenv('KEYSTORE_FILE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; if (System.getenv('KEYSTORE_FILE')) signingConfig signingConfigs.release } }
+    lint { checkReleaseBuilds false; abortOnError false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}

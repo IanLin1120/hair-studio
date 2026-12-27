@@ -1,0 +1,36 @@
+"""功能測試：更新流程、人物、震動次數、返回鍵、儲存、離線、快速點擊"""
+from harness import *
+import http.server, threading, functools, sys
+F = []
+def ok(n, c): F.append(n) if not c else None; print('OK ' if c else 'XX ', n)
+log = lambda p, k: p.evaluate("k=>__log.filter(x=>x[0]==k)", k)
+dlg = lambda p: p.evaluate("(()=>{const d=[...document.querySelectorAll('.lay.on')].pop();return d?d.innerText:''})()")
+def tap(p, s): p.locator(s).last.tap(); p.wait_for_timeout(330)
+with sync_playwright() as pw:
+    b = chrome(pw); p = ctx(b, ver=V, lst=apks(['1.0.1', '1.0.0']))
+    p.wait_for_timeout(4900); ok('啟動後自動提醒新版', '有新版本 v1.0.1' in dlg(p) and '測試更新一' in dlg(p))
+    p.locator('.lay.on .btn', has_text='下載安裝').tap(); p.wait_for_timeout(600); L = log(p, 'installApk'); ok('下載網址正確', L and L[0][1] == 'https://ianlin1120.github.io/hair-studio/apk/HairStudio_v1.0.1.apk')
+    p.evaluate("Upd.onApk(JSON.stringify({state:'download',pct:.5,msg:'0.7／1.4 MB'}))"); ok('顯示下載進度', '50%' in dlg(p)); p.evaluate("Upd.onApk({state:'error',msg:'下載不完整'})"); p.wait_for_timeout(330); ok('失敗可改瀏覽器', '用瀏覽器下載' in dlg(p)); tap(p, '.lay.on .btn >> text=用瀏覽器下載'); ok('瀏覽器下載網址', log(p, 'openUrl')[-1][1].endswith('1.0.1.apk'))
+    p.evaluate("window.__can=false;Upd.latest()"); p.wait_for_timeout(600); ok('沒權限先說明', '需要允許安裝' in dlg(p)); tap(p, '.lay.on .btn >> text=前往設定'); n = len(log(p, 'installApk')); p.evaluate("window.__can=true;Upd.onResume()"); p.wait_for_timeout(700); ok('允許後自動繼續', len(log(p, 'installApk')) == n + 1); ok('無錯誤', not p.errs); p.context.close()
+    p = ctx(b, ver=V, lst=apks(['1.0.1'])); p.evaluate("Upd.check(false)"); p.wait_for_timeout(700); tap(p, '.lay.on .btn >> text=稍後'); p.evaluate("Upd.check(false)"); p.wait_for_timeout(600); ok('稍後 12 小時內不再跳', dlg(p) == ''); p.evaluate("Upd.check(true)"); p.wait_for_timeout(600); ok('手動檢查仍會跳', '1.0.1' in dlg(p)); p.context.close()
+    p = ctx(b, app='1.0.1', ver=V, lst=apks(['1.0.1', '1.0.0'])); p.evaluate("Upd.check(true)"); p.wait_for_timeout(500); ok('已是最新版', '最新版' in p.inner_text('#toast')); p.evaluate("Upd.all()"); p.wait_for_timeout(600); p.locator('.rows .btn').nth(1).tap(); p.wait_for_timeout(400); ok('舊版走瀏覽器', log(p, 'openUrl')[-1][1].endswith('v1.0.0.apk') and not log(p, 'installApk')); p.context.close()
+    p = ctx(b, down=True); p.evaluate("Upd.check(true)"); p.wait_for_timeout(500); ok('斷線有說明', '網路連線失敗' in p.inner_text('#toast')); ok('斷線不影響使用', '從自己的頭型開始' in p.inner_text('#pgHead'))
+    p.evaluate("S.autoUpd=true;__log.length=0"); p.locator('#nav button').nth(1).tap(); p.wait_for_timeout(300); ok('按鈕只震一次', len(log(p, 'vibrate2')) == 1); p.evaluate("__log.length=0"); p.touchscreen.tap(180, 680); p.wait_for_timeout(200); ok('空白處也震', len(log(p, 'vibrate2')) == 1)
+    p.locator('#nav button').nth(0).tap(); p.wait_for_timeout(200); p.locator('#top [data-a=set]').tap(); p.wait_for_timeout(250); p.locator('[data-sw=hapAll]').tap(); p.wait_for_timeout(200); p.evaluate("__log.length=0"); p.touchscreen.tap(200, 30); p.wait_for_timeout(150); ok('關掉後空白處不震', len(log(p, 'vibrate2')) == 0)
+    p.evaluate("__log.length=0"); p.locator('[data-k=hapLv][data-v="3"]').tap(); p.wait_for_timeout(200); L = log(p, 'vibrate2'); ok('換強度用新強度試震一次', len(L) == 1 and L[0][2] == 255); p.locator('[data-k=hapLv][data-v="0"]').tap(); p.evaluate("__log.length=0"); p.locator('[data-k=theme][data-v=dark]').tap(); p.wait_for_timeout(200); ok('關閉後完全不震', not log(p, 'vibrate2')); ok('深色套用到狀態列', log(p, 'setBars')[-1][1:] == ['#1d1812', False])
+    for k, v in (('palette', 'teal'), ('scale', 115), ('skin', 'flat'), ('orient', 2)): p.locator(f'[data-k={k}][data-v="{v}"]').tap(); p.wait_for_timeout(80)
+    ok('方向呼叫原生', log(p, 'orient')[-1][1] == 2)
+    tap(p, '[data-a=look]'); p.locator('[data-i="3"]').tap(); tap(p, '[data-ok]'); ok('換圖示呼叫原生', log(p, 'setLook') == [['setLook', 3]])
+    p.evaluate("ACT.who()"); p.wait_for_timeout(330)
+    def add(n): tap(p, '[data-a=add]'); p.locator('.dlg input').fill(n); tap(p, '.lay.on .btn >> text=確定'); p.wait_for_timeout(100)
+    add('<img src=x onerror=alert(1)>'[:12]); ok('新增他人先問同意', '取得本人同意' in dlg(p)); tap(p, '.lay.on .btn >> text=取消'); ok('沒同意就不建立', p.evaluate("Ppl.L.length") == 1); add('<b>小美</b>'); tap(p, '.lay.on .btn >> text=已同意'); ok('同意後建立並切換', p.evaluate("Ppl.now().name") == '<b>小美</b>' and p.locator('#top .who b b').count() == 0)
+    p.evaluate("while(layers.length)layers[0].close()"); p.wait_for_timeout(300); p.reload(); p.wait_for_selector('html[data-ready]'); ok('重開後設定還在', p.evaluate("[S.theme,S.palette,S.scale,S.skin,S.orient,S.look,S.hapLv].join()") == 'dark,teal,115,flat,2,3,0'); ok('重開後人物還在', p.evaluate("Ppl.L.length+Ppl.now().name") == '2<b>小美</b>')
+    p.evaluate("go('Set');ACT.who();Ppl.menu(Ppl.cur,()=>{})"); p.wait_for_timeout(330); r = [p.evaluate("[__back(),layers.length,tab].join()") for _ in range(4)]; ok('返回鍵逐層關閉', r == ['true,1,Set', 'true,0,Set', 'true,0,Head', 'false,0,Head'])
+    p.evaluate("Ppl.menu(Ppl.cur,()=>{})"); p.wait_for_timeout(330); tap(p, '.lay.on .btn >> text=刪除人物'); tap(p, '.lay.on .btn >> text=確定刪除'); p.wait_for_timeout(200); ok('刪除要二次確認且切回他人', p.evaluate("Ppl.L.length+Ppl.now().name") == '1我')
+    p.evaluate("(async()=>{for(let i=0;i<120;i++){document.querySelectorAll('#nav button')[i%5].click();if(i%3==0)ACT.who();if(i%4==0)__back();if(i%7==0)await new Promise(r=>setTimeout(r,15))}while(layers.length)layers[0].close()})()"); p.wait_for_timeout(500); ok('快速點擊後正常', p.evaluate("document.querySelectorAll('.lay').length==0&&document.querySelectorAll('.page.on').length==1"))
+    p.evaluate("go('Set')"); p.set_viewport_size({'width': 780, 'height': 360}); p.wait_for_timeout(200); ok('旋轉後保留頁面', p.evaluate("tab") == 'Set'); p.evaluate("ACT.speed()"); p.wait_for_timeout(330); tap(p, '[data-go]'); p.wait_for_timeout(5600); ok('流暢度測試有結果', '張／秒' in dlg(p))
+    p.evaluate("while(layers.length)layers[0].close();void wipe()"); p.wait_for_timeout(330); tap(p, '.lay.on .btn >> text=繼續'); p.locator('.lay.on .btn', has_text='全部刪除').tap(); p.wait_for_timeout(900); p.wait_for_selector('html[data-ready]'); ok('刪除後回到初始', p.evaluate("S.theme+Ppl.L.length+Ppl.now().name") == 'auto1我'); ok('全程無 JS 錯誤', not p.errs); print(p.errs[:3]); p.context.close()
+    # 網頁版：沒有 NB、離線可用
+    H = functools.partial(http.server.SimpleHTTPRequestHandler, directory=os.path.join(root, 'web', 'dist')); H.log_message = lambda *a: None; http.server.ThreadingHTTPServer.daemon_threads = True; http.server.ThreadingHTTPServer.block_on_close = False; s = http.server.ThreadingHTTPServer(('127.0.0.1', 8123), H); threading.Thread(target=s.serve_forever, daemon=True).start()
+    c = b.new_context(viewport={'width': 390, 'height': 800}); p = c.new_page(); E = []; p.on('pageerror', lambda e: E.append(str(e))); p.goto('http://127.0.0.1:8123/'); p.wait_for_selector('html[data-ready]'); p.wait_for_timeout(1500); s.shutdown(); s.server_close(); p.reload(); p.wait_for_selector('html[data-ready]'); ok('網頁版離線可開', '從自己的頭型開始' in p.inner_text('#pgHead')); p.evaluate("go('Set');ACT.pwa()"); ok('網頁版無 JS 錯誤', not E); print(E[:3]); b.close()
+print('失敗', F); sys.exit(bool(F))

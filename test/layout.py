@@ -30,7 +30,7 @@ with sync_playwright() as pw:
                         p.evaluate("if(Cam.el)Cam.close();for(let i=0;i<9&&layers.length;i++)layers.at(-1).close();document.querySelectorAll('.lay').forEach(x=>x.remove())"); p.evaluate('()=>{' + js + '}'); p.wait_for_timeout(330 if len(k) != 4 or k not in ('Head', 'Book', 'Card') else 230)
                         if k in ('facea', 'color', 'photos', 'one', 'swap', 'swap2'): p.wait_for_timeout(450)
                         if k in ('h3', 'h3e', 'refe', 'dyec', 'dyem', 'dyee', 'book', 'book2'): p.wait_for_timeout(2300 if k == 'refe' else 1500 if k[0] == 'h' else 500)
-                        L = p.evaluate(CHK); n += 1
+                        p.evaluate("document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}})"); L = p.evaluate(CHK); n += 1
                         if L: bad += len(L); print(w, h, scale, dark, skin, k, L[:5])
                         if (scale, skin) in ((130, 'd3'), (100, 'd3')) and w in (360, 780): p.wait_for_timeout(500 if k in ('Head', 'adj', 'facea', 'color', 'scan', 'rep', 'video', 'vcam', 'book', 'gen1', 'cd', 'trend', 'gover', 'Try2', 'dyec', 'dyem', 'dyee', 'cust', 'swap', 'swap2', 'h3', 'h3e', 'refe', 'refd', 'cons') else 0); p.screenshot(path=f'{OUT}/{w}_{scale}_{dark}_{k}.png')
                     if p.errs: bad += 1; print('JS 錯誤', p.errs[:3])

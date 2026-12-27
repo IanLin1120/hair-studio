@@ -22,15 +22,16 @@ jobs:
       - name: 檢查簽章金鑰
         env:
           KS_B64: ${{ secrets.KEYSTORE_B64 }}
+          P1: ${{ secrets.KEYSTORE_PASSWORD }}
+          P2: ${{ secrets.KEY_ALIAS }}
+          P3: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -z "$KS_B64" ]; then echo "::error::還沒有設定簽章 Secrets，請看 README"; exit 1; fi
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          if [ -z "$KS_B64" ] || [ -z "$P1" ] || [ -z "$P2" ] || [ -z "$P3" ]; then echo "::error::簽章 Secrets 沒有設完整，請看 README"; exit 1; fi
+          printf '%s' "$KS_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks"; echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          # 貼上時常會多帶空白或換行，先去掉；去掉後的值也要遮蔽
+          for k in KEYSTORE_PASSWORD:P1 KEY_ALIAS:P2 KEY_PASSWORD:P3; do n=${k%%:*}; r=${k##*:}; v=$(printf '%s' "${!r}" | tr -d '[:space:]'); echo "::add-mask::$v"; echo "$n=$v" >> "$GITHUB_ENV"; done
       - run: python3 tools/manifest.py && python3 web/build.py
       - name: 建置並簽章
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
       - name: 核對簽章與版本
         run: |

@@ -9,7 +9,7 @@ g = {str(n): z['vertex_groups'][i] > .5 for i, n in enumerate(z['vertex_group_na
 V = z['template_vertex_positions']; T = z['triangles']; B = z['vertex_identity_basis'][:K]
 s = open(os.path.join(here, 'FaceCorrespondence.js')).read(); raw = base64.b64decode(re.search(r"PACKED =\s*'([^']+)'", s).group(1)); n = int(re.search(r'COUNT = (\d+)', s).group(1))
 ref = np.frombuffer(raw, '<f4', n * 3); lm = np.frombuffer(raw, '<u2', n, n * 12); vx = np.frombuffer(raw, '<u2', n, n * 14); rig = np.frombuffer(raw, 'u1', n, n * 16)
-keep = g['skin_exterior'] | g['eye_exteriors']; keep[vx] = True
+keep = (g['skin'] & ~g['mouth_sock'] & ~g['eye_sockets']) | g['skin_exterior'] | g['eye_exteriors']; keep[vx] = True   # 留著鼻孔內側，才不會透光
 ids = np.flatnonzero(keep); mp = np.full(len(V), -1); mp[ids] = np.arange(len(ids)); t = mp[T]; t = t[(t >= 0).all(1)]
 eye = (g['eyes'])[ids]; kind = np.where(eye, 1, 0); 
 for e in ('left_eye', 'right_eye'):   # 角膜蓋住虹膜，直接把眼球正前方的點當成眼珠

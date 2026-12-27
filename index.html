@@ -2499,7 +2499,7 @@ var qrcode = function() {
 /* ============================================================
    核心：工具、儲存、主題、震動、面板（沿用棋樂無窮的架構）
    ============================================================ */
-const APP_NAME = '髮型試衣間', APP_VERSION = '1.1.0';
+const APP_NAME = '髮型試衣間', APP_VERSION = '1.1.1';
 const GH = {repo: 'https://github.com/IanLin1120/hair-studio', pages: 'https://ianlin1120.github.io/hair-studio/'};
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -2889,7 +2889,7 @@ ${row('look', 'look', 'App 圖示', '目前：' + LOOK[lookI()][0])}${sub('畫�
 <h3 class="h">版本與更新</h3><section class="card list">${swi('autoUpd', '自動檢查更新', '打開 App 或回到畫面時檢查')}${row('chk', 'refresh', '檢查更新', Upd.st || '目前版本 v' + Upd.apk(), 'id="updSt"')}${IS_APP ? row('all', 'dl', '下載 APK', '最新版或之前的版本') : ''}${row('notes', 'doc', '更新內容', 'v' + APP_VERSION)}${row('share', 'share', '分享 App', '連結或 QR Code')}${IS_APP ? row('site', 'web', '開啟網頁版', '電腦和 iPhone 也能用') : row('pwa', 'web', '加到主畫面', '像 App 一樣全螢幕使用')}</section>
 <h3 class="h">說明與資料</h3><section class="card list">${row('help', 'help', '使用說明', '這一版可以做什麼')}${row('speed', 'speed', '流暢度測試', '測這支手機的畫面更新率')}${row('priv', 'lock', '隱私說明', '資料存在哪裡')}${row('lic', 'doc', '授權資訊', '使用到的開源元件')}${row('wipe', 'trash', '刪除所有資料', '人物與設定全部清除')}</section></div>`;
 const redraw = () => { const p = $('#pgSet'), y = p.scrollTop; p.innerHTML = setHtml(); p.scrollTop = y; };
-const NOTES = ["頭型分頁開放：引導拍攝，拍一張正面照就能建立 3D 頭模", "即時檢查臉的位置、角度、光線、清晰度和手機水平，用語音和震動提醒", "3D 頭模可以旋轉、縮放、手動微調，灰色是推估的部位", "可以標髮際線看臉型比例、用軟尺比對大小、用灰卡校正膚色"];
+const NOTES = ["頭型分頁開放：引導拍攝，拍一張正面照就能建立 3D 頭模", "即時檢查臉的位置、角度、光線、清晰度和手機水平，用語音和震動提醒", "3D 頭模可以旋轉、縮放、手動微調，灰色是推估的部位", "可以標髮際線看臉型比例、用軟尺比對大小、用灰卡校正膚色", "修正頭模鼻孔透光"];
 const txt = L => L.map(([h, t]) => `<div><b>${h}</b><p>${t}</p></div>`).join('');
 const SHEETS = {
   notes: () => sheet('v' + APP_VERSION + ' 更新內容', `<ul class="pts">${NOTES.map(x => `<li><span></span><span>${esc(x)}</span></li>`).join('')}</ul>`),

@@ -24,6 +24,9 @@ open(os.path.join(root, 'AndroidManifest.xml'), 'w', encoding='utf-8').write(f''
         <activity android:name="com.ian.hairstudio.MainActivity" android:exported="true" android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density"
             android:windowSoftInputMode="adjustResize" />
+        <activity android:name="com.ian.hairstudio.ScanActivity" android:exported="false" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density" android:theme="@android:style/Theme.Material.NoActionBar" />
+        <!-- ARCore 是選用：不支援的手機仍可用照片建立頭模 -->
+        <meta-data android:name="com.google.ar.core" android:value="optional" />
 {alias}
         <provider android:name="com.ian.hairstudio.ShareFiles" android:authorities="${{applicationId}}.share" android:exported="false" android:grantUriPermissions="true" />
     </application>

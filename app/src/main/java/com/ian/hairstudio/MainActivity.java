@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
 
     WebView web;
     FrameLayout root;
-    static final int REQ_FILE = 11, REQ_CAM = 12;
+    static final int REQ_FILE = 11, REQ_CAM = 12, REQ_SCAN = 13;
     ValueCallback<Uri[]> fileCb;
     PermissionRequest camReq;
     android.speech.tts.TextToSpeech tts;
@@ -149,6 +149,11 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req, int res, Intent d) {
         super.onActivityResult(req, res, d);
+        if (req == REQ_SCAN) {
+            String list = res == RESULT_OK && d != null ? d.getStringExtra("list") : null, why = d == null ? "CANCEL" : d.getStringExtra("why");
+            js("window.Scan&&Scan.done(" + (list == null ? "null" : list) + "," + JSONObject.quote(why == null ? "" : why) + ")");
+            return;
+        }
         if (req != REQ_FILE || fileCb == null) return;
         ValueCallback<Uri[]> cb = fileCb; fileCb = null;
         ArrayList<Uri> out = new ArrayList<Uri>();
@@ -209,6 +214,7 @@ public class MainActivity extends Activity {
         if (p.endsWith(".css")) return "text/css";
         if (p.endsWith(".json") || p.endsWith(".webmanifest")) return "application/json";
         if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".jpg")) return "image/jpeg";
         if (p.endsWith(".webp")) return "image/webp";
         if (p.endsWith(".wasm")) return "application/wasm";
         return "application/octet-stream";
@@ -229,7 +235,7 @@ public class MainActivity extends Activity {
             String p = u.getPath();
             if (p == null || p.isEmpty() || p.equals("/")) p = "/index.html";
             try {
-                InputStream in = getAssets().open(p.substring(1));
+                InputStream in = p.matches("/scan/s\\d+\\.jpg") ? new java.io.FileInputStream(new File(ScanActivity.dir(MainActivity.this), p.substring(6))) : getAssets().open(p.substring(1));
                 String m = mime(p);
                 WebResourceResponse res = new WebResourceResponse(m, m.startsWith("text/") || m.endsWith("javascript") || m.endsWith("json") ? "utf-8" : null, in);
                 HashMap<String, String> h = new HashMap<String, String>();
@@ -282,6 +288,21 @@ public class MainActivity extends Activity {
                 tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, b, "v");
             } });
         }
+
+        /* ---- 環繞掃描（ARCore） ---- */
+        /** ok 可用、install 需要安裝 Google Play 服務 AR 版、wait 還在確認、no 不支援 */
+        @JavascriptInterface public String arState() {
+            try {
+                com.google.ar.core.ArCoreApk.Availability a = com.google.ar.core.ArCoreApk.getInstance().checkAvailability(MainActivity.this);
+                return a.isTransient() ? "wait" : a == com.google.ar.core.ArCoreApk.Availability.SUPPORTED_INSTALLED ? "ok" : a.isSupported() ? "install" : "no";
+            } catch (Throwable t) { return "no"; }
+        }
+        @JavascriptInterface public void arScan(final String opt) { ui(new Runnable() { public void run() {
+            Intent i = new Intent(MainActivity.this, ScanActivity.class);
+            try { JSONObject o = new JSONObject(opt); i.putExtra("dist", (float) o.optDouble("dist", 1.2)).putExtra("tol", (float) o.optDouble("tol", 3)).putExtra("say", o.optBoolean("say", true)).putExtra("vib", o.optBoolean("vib", true)).putExtra("amp", o.optInt("amp", 150)); } catch (Exception e) { }
+            startActivityForResult(i, REQ_SCAN);
+        } }); }
+        @JavascriptInterface public void scanClear() { ScanActivity.clear(MainActivity.this); }
 
         /* ---- 更新 ---- */
         @JavascriptInterface public boolean canInstall() { return getPackageManager().canRequestPackageInstalls(); }

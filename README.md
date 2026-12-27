@@ -39,6 +39,7 @@ AI 髮型髮色 App（繁體中文）。單一 HTML 介面＋Android WebView 外
 | 臉部對應表（Google XR Blocks，源自 edualvarado/gnm-webcam-puppet） | Apache-2.0 |
 | MediaPipe Selfie Segmentation 0.1.1675465747（Google，`web/m/sg`） | Apache-2.0 |
 | MediaPipe Hair Segmenter（Google，`web/m/hr/hair_segmenter.tflite`，SHA-256 `2628cf3c…9bf84`） | Apache-2.0 |
+| MediaPipe Face Landmarker（Google，`web/m/hr/face_landmarker.task`，SHA-256 `64184e22…c9ff`，備援用） | Apache-2.0 |
 | MediaPipe Tasks Vision 0.10.21（Google，`web/m/hr`） | Apache-2.0 |
 | ARCore SDK 1.58.0（Google） | Apache-2.0 與 ARCore 附加服務條款 |
 | three.js 0.188.0（`web/m/three.js`） | MIT |

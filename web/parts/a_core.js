@@ -48,6 +48,11 @@ const Snd = {c: null, tone(f, t0, d, v) { const c = Snd.c, o = c.createOscillato
 
 let toastT; function toast(m, ms = 2400) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 const busy = t => { const b = $('#busy'); b.classList.toggle('on', !!t); if (t) $('b', b).textContent = t; };
+/* 選檔：選了、取消、或又開了一次，都一定會有結果，不會讓後面的流程一直等 */
+const pickFile = (accept, multi) => new Promise(r => { if (pickFile.end) pickFile.end([]); const f = $('#filePick'); f.accept = accept; f.multiple = !!multi; f.value = ''; const end = L => { if (pickFile.end !== end) return; pickFile.end = null; f.multiple = false; r(L); }; pickFile.end = end; f.onchange = () => end([...f.files]); f.oncancel = () => end([]); f.click(); });
+window.__noFile = () => setTimeout(() => { if (pickFile.end) pickFile.end([]); }, 60);
+/* 等太久就當作失敗，讓畫面能繼續 */
+const late = (p, ms, why) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(why)), ms); })]).finally(() => clearTimeout(t)); };
 const openUrl = u => { if (IS_APP && NB.openUrl) NB.openUrl(u); else window.open(u, '_blank', 'noopener'); };
 async function copyText(t, ok = '已複製') { try { if (IS_APP && NB.copy) NB.copy(t); else await navigator.clipboard.writeText(t); toast(ok); } catch (e) { toast('無法複製'); } }
 

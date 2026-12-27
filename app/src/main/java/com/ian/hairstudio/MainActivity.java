@@ -193,7 +193,8 @@ public class MainActivity extends Activity {
             if (d.getClipData() != null) for (int i = 0; i < d.getClipData().getItemCount(); i++) out.add(d.getClipData().getItemAt(i).getUri());
             else if (d.getData() != null) out.add(d.getData());
         }
-        cb.onReceiveValue(out.toArray(new Uri[0]));
+        cb.onReceiveValue(out.isEmpty() ? null : out.toArray(new Uri[0]));
+        if (out.isEmpty()) js("window.__noFile&&__noFile()");
     }
     class Chrome extends WebChromeClient {
         @Override public void onPermissionRequest(final PermissionRequest r) { runOnUiThread(new Runnable() { public void run() { try { camera(r); } catch (Throwable t) { r.deny(); } } }); }

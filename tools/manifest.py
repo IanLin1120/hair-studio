@@ -9,9 +9,14 @@ open(os.path.join(root, 'AndroidManifest.xml'), 'w', encoding='utf-8').write(f''
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" >
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 引導拍攝。沒有相機也能用相簿照片 -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
     <!-- App 內下載並安裝新版 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <queries><intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent></queries>
+    <queries><intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>
     <!-- allowBackup=false：臉部資料只留在手機，不讓系統自動備份到雲端 -->
     <application android:label="@string/app_name" android:icon="@mipmap/ic_l0" android:roundIcon="@mipmap/ic_l0"
         android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false"

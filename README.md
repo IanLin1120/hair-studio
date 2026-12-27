@@ -2,7 +2,7 @@
 
 AI 髮型髮色 App（繁體中文）。單一 HTML 介面＋Android WebView 外殼，兩者用 `NB` 橋接。套件名稱 `com.ian.hairstudio`。
 
-目前是第 1 階段：外殼、五個分頁、設定、自動更新。
+目前是第 2 階段：引導拍攝與 3D 頭模。照片和頭模只存在使用者的手機。
 
 ## 第一次設定
 
@@ -28,13 +28,17 @@ AI 髮型髮色 App（繁體中文）。單一 HTML 介面＋Android WebView 外
 | `web/base.css` | 唯一的設計規格（顏色、字級、圓角、間距） |
 | `app/` | Android 外殼 |
 | `tools/icons.py` | 7 款 App 圖示 |
-| `test/` | `layout.py` 版面檢查、`flow.py` 功能測試 |
+| `test/` | `layout.py` 版面檢查、`flow.py` 功能測試、`head.py` 拍攝與頭模測試、`fit.js` 擬合誤差 |
 | `apk/`、`apks.json`、`version.json` | 發布內容 |
 
 ## 第三方元件
 
 | 元件 | 授權 |
 |---|---|
+| GNM Head 3.0（Google，`web/m/head.bin`，由 `tools/head/make.py` 精簡） | Apache-2.0 |
+| MediaPipe Face Mesh 0.4.1633559619（Google，`web/m/fm`） | Apache-2.0 |
+| 臉部對應表（Google XR Blocks，源自 edualvarado/gnm-webcam-puppet） | Apache-2.0 |
+| three.js 0.188.0（`web/m/three.js`） | MIT |
 | QR Code Generator for JavaScript（Kazuhiko Arase） | MIT |
 
 不可在這個儲存庫放使用者照片或任何金鑰。

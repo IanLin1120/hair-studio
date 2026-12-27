@@ -18,5 +18,5 @@ for x in L[KEEP:]:
     if os.path.exists('apk/' + x['file']): os.remove('apk/' + x['file'])
 json.dump(L[:KEEP], open('apks.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 json.dump({'app': ver, 'apk': code, 'notes': notes}, open('version.json', 'w', encoding='utf-8'), ensure_ascii=False)
-for f in os.listdir('web/dist'): shutil.copy('web/dist/' + f, f)
+shutil.copytree('web/dist', '.', dirs_exist_ok=True)
 open('.nojekyll', 'w').close(); print('published', name, len(data))

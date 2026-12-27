@@ -5,7 +5,7 @@ here = os.path.dirname(os.path.abspath(__file__)); root = os.path.join(here, '..
 R = lambda *p: open(os.path.join(here, *p), encoding='utf-8').read()
 ver = open(os.path.join(root, 'VERSION')).read().strip(); cfg = json.load(open(os.path.join(root, 'app.json'), encoding='utf-8'))
 notes = [x.strip() for x in open(os.path.join(root, 'RELEASE_NOTES.txt'), encoding='utf-8') if x.strip()]
-app = '\n'.join(R('parts', n + '.js') for n in ['a_core', 'b_icons', 'c_people', 'd_pages', 'e_update', 'f_settings'])
+app = '\n'.join(R('parts', n + '.js') for n in ['a_core', 'b_icons', 'c_people', 'g_head', 'h_view', 'i_cam', 'j_headui', 'k_color', 'd_pages', 'e_update', 'f_settings'])
 for k, v in {'__VER__': ver, '__NAME__': cfg['name'], '__REPO__': cfg['repo'], '__LOOK__': R('look.json'), '__NOTES__': json.dumps(notes, ensure_ascii=False)}.items(): app = app.replace(k, v)
 assert '</script' not in app.lower() and f"APP_VERSION = '{ver}'" in app
 desc = 'AI 髮型髮色 App：先試再剪。'
@@ -30,6 +30,7 @@ man = json.dumps({'id': './', 'name': cfg['name'], 'short_name': cfg['name'], 'd
 for d in (os.path.join(here, 'dist'), os.path.join(root, 'app', 'src', 'main', 'assets')):
     os.makedirs(d, exist_ok=True); open(os.path.join(d, 'index.html'), 'w', encoding='utf-8').write(html); open(os.path.join(d, 'manifest.webmanifest'), 'w', encoding='utf-8').write(man)
     for n in ('icon-180.png', 'icon-192.png'): shutil.copy(os.path.join(here, n), d)
+    shutil.copytree(os.path.join(here, 'm'), os.path.join(d, 'm'), dirs_exist_ok=True)
 for n in ('icon-512.png', 'icon-mask.png', 'sw.js'): shutil.copy(os.path.join(here, n), os.path.join(here, 'dist'))
 if shutil.which('node'):
     with tempfile.NamedTemporaryFile('w', suffix='.js', encoding='utf-8') as t: t.write(app); t.flush(); r = subprocess.run(['node', '--check', t.name], capture_output=True, text=True)

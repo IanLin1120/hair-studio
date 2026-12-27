@@ -22,10 +22,11 @@ const IDB = {db: null, mem: new Map(),
     return new Promise((res, rej) => { const t = IDB.db.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error || new Error('儲存失敗')); }); },
   get: k => IDB.db ? IDB.run('readonly', s => s.get(k)) : Promise.resolve(IDB.mem.get(k)),
   put: (k, v) => IDB.db ? IDB.run('readwrite', s => s.put(v, k)) : Promise.resolve(void IDB.mem.set(k, v)),
+  del: k => IDB.db ? IDB.run('readwrite', s => s.delete(k)) : Promise.resolve(void IDB.mem.delete(k)),
   clear: () => IDB.db ? IDB.run('readwrite', s => s.clear()) : Promise.resolve(IDB.mem.clear())};
 
 /* ---------- 設定 ---------- */
-const S_DEF = {autoUpd: true, theme: 'auto', skin: 'd3', palette: 'earth', scale: 100, hapLv: 2, hapAll: true, sound: true, orient: 0, look: 0};
+const S_DEF = {autoUpd: true, theme: 'auto', skin: 'd3', palette: 'earth', scale: 100, hapLv: 2, hapAll: true, sound: true, orient: 0, look: 0, camTol: 3, camSay: true, camVib: true, camAuto: true};
 let S = {...S_DEF};
 const saveS = () => { lsSet('hs.look', {theme: S.theme, skin: S.skin, palette: S.palette, scale: S.scale}); return IDB.put('S', S).catch(saveErr); };
 const saveErr = e => toast('儲存失敗：' + (e && e.message || e), 4000);
@@ -46,6 +47,7 @@ const Snd = {c: null, tone(f, t0, d, v) { const c = Snd.c, o = c.createOscillato
   tap: () => Snd.play([[1150, 0, .035, .035]]), done: () => Snd.play([[660, 0, .16, .07], [990, .11, .26, .07]])};
 
 let toastT; function toast(m, ms = 2400) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+const busy = t => { const b = $('#busy'); b.classList.toggle('on', !!t); if (t) $('b', b).textContent = t; };
 const openUrl = u => { if (IS_APP && NB.openUrl) NB.openUrl(u); else window.open(u, '_blank', 'noopener'); };
 async function copyText(t, ok = '已複製') { try { if (IS_APP && NB.copy) NB.copy(t); else await navigator.clipboard.writeText(t); toast(ok); } catch (e) { toast('無法複製'); } }
 

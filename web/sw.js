@@ -7,5 +7,6 @@ self.addEventListener('fetch', e => {
   const put = (k, r) => { if (r.ok) { const c = r.clone(); e.waitUntil(caches.open(C).then(x => x.put(k, c))); } return r; };
   if (q.mode === 'navigate' && (n === '' || n === 'index.html')) { const net = fetch(q).then(r => put(PAGE, r)); net.catch(() => {});
     e.respondWith(caches.match(PAGE).then(old => old ? Promise.race([net.catch(() => old), new Promise(r => setTimeout(() => r(old.clone()), 6000))]) : net)); return; }
+  /* 頭模與臉部偵測檔：用過一次就留著，之後離線可用 */ if (/^m\//.test(n)) { e.respondWith(caches.match(q).then(o => o || fetch(q).then(r => put(q, r)))); return; }
   if (/^(icon-\w+\.png|manifest\.webmanifest)$/.test(n)) e.respondWith(fetch(q).then(r => put(n, r)).catch(() => caches.match(n)));
 });

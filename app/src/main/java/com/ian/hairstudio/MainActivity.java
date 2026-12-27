@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.Manifest;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -24,6 +25,8 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
 import android.webkit.ValueCallback;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -40,11 +43,12 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 
 /**
  * 髮型試衣間：assets/index.html 以 https://app.local/ 載入 WebView，原生端用 NB 提供震動、更新、分享、圖示、方向。
- * 沿用棋樂無窮的外殼架構重新整理；棋類引擎、語音、好友通知都沒有帶過來。
+ * 沿用棋樂無窮的外殼架構重新整理；棋類引擎、好友通知都沒有帶過來；相機、水平感測是新寫的。
  */
 public class MainActivity extends Activity {
     static final String HOST = "app.local";
@@ -54,6 +58,27 @@ public class MainActivity extends Activity {
 
     WebView web;
     FrameLayout root;
+    static final int REQ_FILE = 11, REQ_CAM = 12;
+    ValueCallback<Uri[]> fileCb;
+    PermissionRequest camReq;
+    android.speech.tts.TextToSpeech tts;
+    boolean ttsOk;
+    /** 水平儀：加速度感測器，只在拍攝畫面打開時啟動，每秒約 15 次 */
+    final android.hardware.SensorEventListener tilt = new android.hardware.SensorEventListener() {
+        long last;
+        float x, y, z;
+        boolean has;
+        @Override public void onSensorChanged(android.hardware.SensorEvent e) {
+            float k = has ? .25f : 1f; has = true;   /* 平滑，避免手震造成亂跳 */
+            x += k * (e.values[0] - x); y += k * (e.values[1] - y); z += k * (e.values[2] - z);
+            long now = System.currentTimeMillis();
+            if (now - last < 66) return;
+            last = now;
+            js(String.format(java.util.Locale.US, "window.Tilt&&Tilt.on(%.3f,%.3f,%.3f)", x, y, z));
+        }
+        @Override public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
+    };
+    boolean tiltOn;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -83,19 +108,68 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
+        s.setAllowContentAccess(true);   /* 讀取使用者自己選的照片 */
         s.setSupportZoom(false);
         s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.addJavascriptInterface(new Bridge(), "NB");
         web.setWebViewClient(new Client());
+        web.setWebChromeClient(new Chrome());
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
-    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); fastDisplay(); }
-    @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
-    @Override protected void onDestroy() { if (cur == this) cur = null; super.onDestroy(); }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); fastDisplay(); if (tiltOn) sensor(true); }
+    @Override protected void onPause() { super.onPause(); sensor(false); if (tts != null) tts.stop(); if (web != null) web.onPause(); }
+    @Override protected void onDestroy() { if (cur == this) cur = null; if (tts != null) tts.shutdown(); super.onDestroy(); }
+
+    void js(final String code) { runOnUiThread(new Runnable() { public void run() { try { if (web != null) web.evaluateJavascript(code, null); } catch (Throwable t) { } } }); }
+    void sensor(boolean on) {
+        android.hardware.SensorManager sm = (android.hardware.SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        sm.unregisterListener(tilt);
+        android.hardware.Sensor a = sm.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER);
+        if (on && a != null) sm.registerListener(tilt, a, android.hardware.SensorManager.SENSOR_DELAY_UI);
+    }
+
+    /** 相機只給 App 自己的頁面，而且只給影像，不給麥克風 */
+    void camera(PermissionRequest r) {
+        boolean video = false;
+        for (String x : r.getResources()) if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x)) video = true;
+        if (!video || r.getOrigin() == null || !HOST.equals(r.getOrigin().getHost())) { r.deny(); return; }
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) { r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); return; }
+        if (camReq != null) camReq.deny();
+        camReq = r;
+        requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAM);
+    }
+    @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) {
+        super.onRequestPermissionsResult(q, p, g);
+        if (q != REQ_CAM || camReq == null) return;
+        PermissionRequest r = camReq; camReq = null;
+        if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); else r.deny();
+    }
+    @Override protected void onActivityResult(int req, int res, Intent d) {
+        super.onActivityResult(req, res, d);
+        if (req != REQ_FILE || fileCb == null) return;
+        ValueCallback<Uri[]> cb = fileCb; fileCb = null;
+        ArrayList<Uri> out = new ArrayList<Uri>();
+        if (res == RESULT_OK && d != null) {
+            if (d.getClipData() != null) for (int i = 0; i < d.getClipData().getItemCount(); i++) out.add(d.getClipData().getItemAt(i).getUri());
+            else if (d.getData() != null) out.add(d.getData());
+        }
+        cb.onReceiveValue(out.toArray(new Uri[0]));
+    }
+    class Chrome extends WebChromeClient {
+        @Override public void onPermissionRequest(final PermissionRequest r) { runOnUiThread(new Runnable() { public void run() { try { camera(r); } catch (Throwable t) { r.deny(); } } }); }
+        @Override public void onPermissionRequestCanceled(PermissionRequest r) { if (camReq == r) camReq = null; }
+        @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+            if (fileCb != null) fileCb.onReceiveValue(null);
+            fileCb = cb;
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+            if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            try { startActivityForResult(Intent.createChooser(i, "選擇照片"), REQ_FILE); } catch (Exception e) { fileCb = null; cb.onReceiveValue(null); }
+            return true;
+        }
+    }
 
     @Override public void onBackPressed() {
         web.evaluateJavascript("(window.__back&&window.__back())?1:0", new ValueCallback<String>() {
@@ -136,6 +210,7 @@ public class MainActivity extends Activity {
         if (p.endsWith(".json") || p.endsWith(".webmanifest")) return "application/json";
         if (p.endsWith(".png")) return "image/png";
         if (p.endsWith(".webp")) return "image/webp";
+        if (p.endsWith(".wasm")) return "application/wasm";
         return "application/octet-stream";
     }
 
@@ -156,7 +231,7 @@ public class MainActivity extends Activity {
             try {
                 InputStream in = getAssets().open(p.substring(1));
                 String m = mime(p);
-                WebResourceResponse res = new WebResourceResponse(m, m.startsWith("image/") ? null : "utf-8", in);
+                WebResourceResponse res = new WebResourceResponse(m, m.startsWith("text/") || m.endsWith("javascript") || m.endsWith("json") ? "utf-8" : null, in);
                 HashMap<String, String> h = new HashMap<String, String>();
                 h.put("Access-Control-Allow-Origin", "https://" + HOST);
                 res.setResponseHeaders(h);
@@ -185,6 +260,27 @@ public class MainActivity extends Activity {
                 boolean ctl = amp > 0 && v.hasAmplitudeControl();
                 v.vibrate(VibrationEffect.createOneShot(ms, ctl ? Math.min(255, amp) : VibrationEffect.DEFAULT_AMPLITUDE));
             } catch (Exception e) { }
+        }
+
+        /* ---- 拍攝：水平感測、語音提示、螢幕保持開著 ---- */
+        @JavascriptInterface public void tilt(final boolean on) { ui(new Runnable() { public void run() { tiltOn = on; sensor(on); } }); }
+        @JavascriptInterface public void keepOn(final int on) { ui(new Runnable() { public void run() { if (on == 1) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } }); }
+        @JavascriptInterface public void hush() { ui(new Runnable() { public void run() { if (tts != null) tts.stop(); } }); }
+        @JavascriptInterface public void say(final String text, final float pitch, final float rate, final float vol) {
+            ui(new Runnable() { public void run() {
+                if (tts == null) {
+                    tts = new android.speech.tts.TextToSpeech(MainActivity.this, new android.speech.tts.TextToSpeech.OnInitListener() { public void onInit(int st) {
+                        if (st != 0) return;
+                        int r = tts.setLanguage(java.util.Locale.TAIWAN); if (r < 0) r = tts.setLanguage(java.util.Locale.CHINESE);
+                        ttsOk = r >= 0; if (ttsOk) say(text, pitch, rate, vol);
+                    } });
+                    return;
+                }
+                if (!ttsOk) return;
+                tts.setPitch(pitch); tts.setSpeechRate(rate);
+                Bundle b = new Bundle(); b.putFloat(android.speech.tts.TextToSpeech.Engine.KEY_PARAM_VOLUME, vol);
+                tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, b, "v");
+            } });
         }
 
         /* ---- 更新 ---- */
